@@ -21,7 +21,9 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
   let activeWorkspace = user.workspaces[0].workspace;
   
   if (activeWorkspaceParam) {
-    const found = user.workspaces.find(w => w.workspace.id === activeWorkspaceParam);
+    const found = user.workspaces.find((w: any) =>
+  w.workspace.id === activeWorkspaceParam
+);
     if (found) activeWorkspace = found.workspace;
   }
 

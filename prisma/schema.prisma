@@ -1,0 +1,285 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  MEMBER
+  AGENCY
+  CLIENT
+}
+
+model User {
+  id        String   @id @default(cuid())
+  clerkId   String   @unique
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  workspaces WorkspaceMember[]
+}
+
+model Workspace {
+  id          String   @id @default(cuid())
+  name        String
+  websiteUrl  String?
+  industry    String?
+  location    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members             WorkspaceMember[]
+  seoMetrics          SeoMetrics[]
+  aiVisibilityMetrics AiVisibilityMetrics[]
+  geoMetrics          GeoMetrics[]
+  competitors         Competitor[]
+  reports             Report[]
+  recommendations     Recommendation[]
+  scoreHistory        ReputationScoreHistory[]
+  
+  socialProfiles      SocialProfile[]
+  socialMetrics       SocialMetric[]
+  socialSentiments    SocialSentiment[]
+  socialTrends        SocialTrend[]
+  socialRecommendations SocialRecommendation[]
+}
+
+model WorkspaceMember {
+  id          String   @id @default(cuid())
+  role        Role     @default(MEMBER)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+  
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+
+  @@unique([userId, workspaceId])
+}
+
+model SeoMetrics {
+  id          String   @id @default(cuid())
+  traffic     Int      @default(0)
+  keywords    Int      @default(0)
+  healthScore Float    @default(0)
+  domainAuth  Int      @default(0)
+  createdAt   DateTime @default(now())
+  
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+
+  @@index([workspaceId, createdAt(sort: Desc)])
+}
+
+model AiVisibilityMetrics {
+  id            String   @id @default(cuid())
+  score         Float    @default(0)
+  totalMentions Int      @default(0)
+  sentiment     String   @default("NEUTRAL") // POSITIVE, NEGATIVE, NEUTRAL
+  createdAt     DateTime @default(now())
+  
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId   String
+
+  @@index([workspaceId, createdAt(sort: Desc)])
+}
+
+model Competitor {
+  id          String   @id @default(cuid())
+  name        String
+  websiteUrl  String
+  createdAt   DateTime @default(now())
+  
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+
+  metrics     CompetitorMetrics[]
+  socialMetrics SocialCompetitorMetric[]
+}
+
+model Report {
+  id          String   @id @default(cuid())
+  name        String
+  fileUrl     String
+  generatedAt DateTime @default(now())
+  
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+}
+
+
+model GeoMetrics {
+  id                     String   @id @default(cuid())
+  geoScore               Float    @default(0)
+  aeoScore               Float    @default(0)
+  citationReadinessScore Float    @default(0)
+  aiRetrievalScore       Float    @default(0)
+  createdAt              DateTime @default(now())
+  
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+
+  @@index([workspaceId, createdAt(sort: Desc)])
+}
+
+model CompetitorMetrics {
+  id               String   @id @default(cuid())
+  seoAuthority     Float    @default(0)
+  aiVisibility     Float    @default(0)
+  geoScore         Float    @default(0)
+  domainStrength   Float    @default(0)
+  serpOwnership    Float    @default(0)
+  backlinkStrength Float    @default(0)
+  contentAuthority Float    @default(0)
+  createdAt        DateTime @default(now())
+
+  competitor   Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  competitorId String
+
+  @@index([competitorId, createdAt(sort: Desc)])
+}
+
+model Recommendation {
+  id          String   @id @default(cuid())
+  title       String
+  description String   @db.Text
+  priority    String   // HIGH, MEDIUM, LOW
+  difficulty  String   // EASY, MODERATE, HARD
+  impact      String   // HIGH, MEDIUM, LOW
+  timeline    String   // e.g., "1-2 weeks"
+  status      String   @default("PENDING") // PENDING, IN_PROGRESS, COMPLETED
+  steps       String[] @default([]) // Actionable steps to fix
+  createdAt   DateTime @default(now())
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+}
+
+model ReputationScoreHistory {
+  id            String   @id @default(cuid())
+  overallScore  Float
+  seoScore      Float
+  aiScore       Float
+  geoScore      Float
+  reviewsScore  Float
+  socialScore   Float
+  mentionsScore Float
+  riskScore     Float
+  details       Json?
+  createdAt     DateTime @default(now())
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+
+  @@index([workspaceId, createdAt(sort: Desc)])
+}
+
+model SocialProfile {
+  id           String   @id @default(cuid())
+  platform     String   // LINKEDIN, INSTAGRAM, FACEBOOK, X, YOUTUBE, TIKTOK
+  url          String
+  handle       String?
+  isVerified   Boolean  @default(false)
+  discoveredAt DateTime @default(now())
+  
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+
+  snapshots   SocialSnapshot[]
+}
+
+model SocialSnapshot {
+  id              String   @id @default(cuid())
+  followers       Int      @default(0)
+  following       Int      @default(0)
+  posts           Int      @default(0)
+  engagementRate  Float    @default(0)
+  platformData    Json?    
+  capturedAt      DateTime @default(now())
+  
+  profile         SocialProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  profileId       String
+
+  @@index([profileId, capturedAt(sort: Desc)])
+}
+
+model SocialMetric {
+  id                      String   @id @default(cuid())
+  overallScore            Float    @default(0)
+  engagementScore         Float    @default(0)
+  sentimentScore          Float    @default(0)
+  authorityScore          Float    @default(0)
+  consistencyScore        Float    @default(0)
+  growthScore             Float    @default(0)
+  postingScore            Float    @default(0)
+  competitiveScore        Float    @default(0)
+  calculatedAt            DateTime @default(now())
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+
+  @@index([workspaceId, calculatedAt(sort: Desc)])
+}
+
+model SocialCompetitorMetric {
+  id               String   @id @default(cuid())
+  followers        Int      @default(0)
+  engagementRate   Float    @default(0)
+  sentimentScore   Float    @default(0)
+  authorityScore   Float    @default(0)
+  growthRate       Float    @default(0)
+  shareOfVoice     Float    @default(0)
+  industryRanking  Int      @default(0)
+  calculatedAt     DateTime @default(now())
+
+  competitor   Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  competitorId String
+
+  @@index([competitorId, calculatedAt(sort: Desc)])
+}
+
+model SocialRecommendation {
+  id               String   @id @default(cuid())
+  title            String
+  description      String   @db.Text
+  impactScore      Int      // e.g., 8
+  priority         String   // HIGH, MEDIUM, LOW
+  difficulty       String   // EASY, MODERATE, HARD
+  timeline         String   // e.g., "60 Days"
+  status           String   @default("PENDING")
+  generatedAt      DateTime @default(now())
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+}
+
+model SocialSentiment {
+  id               String   @id @default(cuid())
+  source           String   // Mentions, Reviews, Comments, etc.
+  content          String   @db.Text
+  classification   String   // POSITIVE, NEUTRAL, NEGATIVE
+  analyzedAt       DateTime @default(now())
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+}
+
+model SocialTrend {
+  id               String   @id @default(cuid())
+  metricName       String   // e.g., "followers", "engagement"
+  metricValue      Float
+  trend            String   // UP, DOWN, FLAT
+  recordedAt       DateTime @default(now())
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+}
+

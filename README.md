@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BrandScope AI - Enterprise Reputation Intelligence
 
-## Getting Started
+BrandScope AI is an enterprise-grade SaaS platform that provides real-time brand reputation intelligence, SEO health monitoring, and AI visibility scoring using advanced external integrations.
 
-First, run the development server:
+## 🚀 Current Project State & Architecture
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+The project has transitioned from a placeholder MVP to a real backend architecture utilizing the **Repository & Service Pattern**.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Core Tech Stack
+* **Framework:** Next.js 16 (App Router, Turbopack)
+* **Authentication:** Clerk (with Webhook Syncing)
+* **Database:** Neon PostgreSQL (Serverless)
+* **ORM:** Prisma (v7, Library Engine, using the robust `@prisma/adapter-pg` driver)
+* **UI/Styling:** Tailwind CSS, Shadcn UI, Lucide React
+* **Hosting Prep:** Vercel
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### External API Integrations (Service Layer)
+* **Google Gemini AI SDK (`@google/genai`)**: Analyzes brand sentiment, estimated web mentions, and AI Overviews visibility (`gemini-2.5-flash`).
+* **SerpAPI**: Fetches real-time organic search results to determine SEO Authority and Health Scoring.
+* *(Deferred)*: Cloudflare R2 (for PDF storage), Google Business Profile OAuth.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 🧠 Application Flow
 
-## Learn More
+We have implemented a **Search-Driven UX Flow** (similar to Ahrefs or Semrush) that bypasses rigid onboarding:
 
-To learn more about Next.js, take a look at the following resources:
+1. **Authentication:** User signs in via Clerk (Google OAuth supported).
+2. **Empty State Hero:** If the user has no tracked workspaces, they are presented with a premium Search Hero on the Dashboard.
+3. **Analysis Trigger:** The user enters a Brand Name or URL into the global search bar.
+4. **Backend Orchestration (`src/app/actions.ts`)**:
+   * A new `Workspace` is created and bound to the user in the PostgreSQL database.
+   * `SeoIntelligenceService` is triggered to ping SerpAPI for SEO rankings.
+   * `AiIntelligenceService` is triggered to ping Gemini for Sentiment and AI Visibility.
+   * Metrics are stored in the database via their respective Repositories (`AiRepository`, `SeoRepository`).
+5. **Dashboard Rendering (`page.tsx`)**:
+   * The Next.js Server Component securely fetches the live `SeoMetrics` and `AiVisibilityMetrics` directly from Prisma.
+   * The UI calculates a dynamic "Overall Reputation Score" based on the aggregated data.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 📂 Folder Structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+* `src/app/(dashboard)`: Contains the Server Components for the main UI and data fetching.
+* `src/app/api/webhooks/clerk`: Secure endpoint that listens to Clerk events and syncs users into the PostgreSQL database.
+* `src/components/dashboard`: Contains the custom `BrandSearchHero` and other widgets.
+* `src/lib/prisma`: Contains the robust Prisma Client singleton, configured to forcibly inject `dotenv` to bypass Next.js Turbopack edge cases during Server Action instantiation.
+* `src/repositories`: Contains the Data Access Layer (e.g., `BaseRepository`, `AiRepository`, `SeoRepository`).
+* `src/services`: Contains the Business Logic & External API hooks (e.g., `AiIntelligenceService`, `SeoIntelligenceService`).
 
-## Deploy on Vercel
+## 🛠 Local Development
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Ensure your `.env.local` is populated with `DATABASE_URL`, `GEMINI_API_KEY`, `SERPAPI_API_KEY`, and Clerk keys.
+2. Run `npm install`
+3. Run `npx prisma generate`
+4. Run `npm run dev`
